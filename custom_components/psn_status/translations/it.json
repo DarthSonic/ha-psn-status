@@ -2,11 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "description": "Configura PSN Status. L'integrazione legge PlayStation Network status."
+        "description": "Mostra lo stato di PlayStation Network, come Sony lo indica nella sua pagina di stato. Non servono né un account né una chiave."
+      },
+      "country": {
+        "description": "Mostra lo stato di PlayStation Network, come Sony lo indica nella sua pagina di stato. In Home Assistant non è impostato alcun paese, oppure Sony non lo prevede: scegli il paese del tuo account PlayStation.",
+        "data": {
+          "country": "Paese"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Impossibile raggiungere PlayStation Network status. Riprova più tardi."
+      "cannot_connect": "Il servizio di stato di Sony non è raggiungibile. Riprova più tardi."
     },
     "abort": {
       "single_instance_allowed": "PSN Status è già configurato."
@@ -16,21 +22,175 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Intervallo di aggiornamento"
+          "country": "Paese",
+          "services": "Servizi",
+          "dashboard": "Dashboard nella barra laterale"
         },
         "data_description": {
-          "scan_interval": "Minuti tra due aggiornamenti."
+          "country": "Sony indica lo stato per ogni paese. Scegli quello del tuo account PlayStation.",
+          "services": "Questi servizi ricevono un sensore e contano per lo stato generale, il sensore di interruzione e le segnalazioni. PlayStation Video e PlayStation Direct non esistono in tutti i paesi.",
+          "dashboard": "Mostra la dashboard già pronta «PSN Status»."
         }
+      }
+    },
+    "error": {
+      "no_service": "Scegli almeno un servizio."
+    }
+  },
+  "selector": {
+    "service": {
+      "options": {
+        "account": "Gestione account",
+        "gaming": "Giochi e social",
+        "video": "PlayStation Video",
+        "store": "PlayStation Store",
+        "direct": "PlayStation Direct"
       }
     }
   },
   "entity": {
-    "sensor": {
-      "count": {
-        "name": "Numero",
+    "binary_sensor": {
+      "problem": {
+        "name": "Interruzione"
+      }
+    },
+    "event": {
+      "reports": {
+        "name": "Segnalazioni",
         "state_attributes": {
-          "items": {
-            "name": "Elementi"
+          "event_type": {
+            "name": "Tipo",
+            "state": {
+              "outage": "Interruzione",
+              "maintenance": "Manutenzione",
+              "announced": "Manutenzione annunciata",
+              "restored": "Di nuovo operativo"
+            }
+          },
+          "names": {
+            "name": "Servizi"
+          },
+          "services": {
+            "name": "Dettagli"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "overall": {
+        "name": "Stato generale",
+        "state": {
+          "operational": "Operativo",
+          "degraded": "Limitato",
+          "outage": "Interruzione",
+          "maintenance": "Manutenzione"
+        },
+        "state_attributes": {
+          "affected_services": {
+            "name": "Servizi interessati"
+          },
+          "notices": {
+            "name": "Avvisi"
+          }
+        }
+      },
+      "account": {
+        "name": "Gestione account",
+        "state": {
+          "operational": "Operativo",
+          "degraded": "Limitato",
+          "outage": "Interruzione",
+          "maintenance": "Manutenzione"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Funzioni interessate"
+          },
+          "incidents": {
+            "name": "Problemi segnalati"
+          },
+          "features": {
+            "name": "Funzioni"
+          }
+        }
+      },
+      "gaming": {
+        "name": "Giochi e social",
+        "state": {
+          "operational": "Operativo",
+          "degraded": "Limitato",
+          "outage": "Interruzione",
+          "maintenance": "Manutenzione"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Funzioni interessate"
+          },
+          "incidents": {
+            "name": "Problemi segnalati"
+          },
+          "features": {
+            "name": "Funzioni"
+          }
+        }
+      },
+      "video": {
+        "name": "PlayStation Video",
+        "state": {
+          "operational": "Operativo",
+          "degraded": "Limitato",
+          "outage": "Interruzione",
+          "maintenance": "Manutenzione"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Funzioni interessate"
+          },
+          "incidents": {
+            "name": "Problemi segnalati"
+          },
+          "features": {
+            "name": "Funzioni"
+          }
+        }
+      },
+      "store": {
+        "name": "PlayStation Store",
+        "state": {
+          "operational": "Operativo",
+          "degraded": "Limitato",
+          "outage": "Interruzione",
+          "maintenance": "Manutenzione"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Funzioni interessate"
+          },
+          "incidents": {
+            "name": "Problemi segnalati"
+          },
+          "features": {
+            "name": "Funzioni"
+          }
+        }
+      },
+      "direct": {
+        "name": "PlayStation Direct",
+        "state": {
+          "operational": "Operativo",
+          "degraded": "Limitato",
+          "outage": "Interruzione",
+          "maintenance": "Manutenzione"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Funzioni interessate"
+          },
+          "incidents": {
+            "name": "Problemi segnalati"
+          },
+          "features": {
+            "name": "Funzioni"
           }
         }
       }
@@ -38,7 +198,7 @@
   },
   "exceptions": {
     "cannot_connect": {
-      "message": "Impossibile leggere PlayStation Network status: {error}"
+      "message": "Non è stato possibile leggere lo stato di PlayStation Network: {error}"
     }
   }
 }

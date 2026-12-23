@@ -2,21 +2,35 @@
 
 [English](https://github.com/DarthSonic/ha-psn-status/blob/main/README.md) · [Deutsch](https://github.com/DarthSonic/ha-psn-status/blob/main/README.de.md) · **Français** · [Español](https://github.com/DarthSonic/ha-psn-status/blob/main/README.es.md) · [Italiano](https://github.com/DarthSonic/ha-psn-status/blob/main/README.it.md)
 
-Shows whether the PlayStation Network is up in Home Assistant: Sony's own status of every PSN service, with a dashboard and a blueprint that reports outages and when they are over
+Est-ce votre console, ou le PlayStation Network est-il en panne ? Home Assistant affiche ce que Sony signale pour
+chaque service, de la connexion au Store, et vous prévient quand il tombe en panne et quand il remarche.
 
 <!-- ha-marketplace:exclude-start -->
 [![Ouvrez votre instance Home Assistant et ce dépôt dans le Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=DarthSonic&repository=ha-psn-status&category=integration)
 <!-- ha-marketplace:exclude-end -->
 [![Ouvrez votre instance Home Assistant et configurez PSN Status.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=psn_status)
+[![Ouvrez votre instance Home Assistant et importez le blueprint de notification.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDarthSonic%2Fha-psn-status%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fpsn_status%2Fpsn_status_reports.yaml)
+
+![Le tableau de bord pendant une panne d'exemple : ce qui est touché, depuis quand et sur quels appareils, puis les cinq services avec leur état](https://raw.githubusercontent.com/DarthSonic/ha-psn-status/main/docs/images/dashboard.jpg)
 
 > [!TIP]
 > **Gratuit et open source.** Si l'intégration vous est utile, vous pouvez soutenir son développement, sur GitHub ou, sans compte, sur Ko-fi :
 >
 > [![Sponsor me on GitHub](https://raw.githubusercontent.com/DarthSonic/ha-psn-status/main/docs/images/sponsor-github.svg)](https://github.com/sponsors/DarthSonic) [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/darthsonic)
 
-- **Ce qu'elle fait.** Une ligne par fonction, en commençant par ce qu'elle apporte.
+- **Sans compte, sans clé d'API, en un clic.** L'intégration lit les mêmes données que la [page d'état de Sony](https://status.playstation.com).
+- **Un capteur par service.** Gestion du compte, jeux et réseaux sociaux, PlayStation Video, Store et Direct : jusqu'à cinq services selon le pays, avec les fonctions touchées en attribut. Choisissez ceux qui vous intéressent.
+- **Savoir quand c'est fini.** Un blueprint signale les pannes et le retour du service, avec la durée. Les maintenances aussi, si vous le souhaitez, dès que Sony les annonce.
+- **Des notifications partout.** Téléphones, entités de notification, téléviseurs, Alexa, synthèse vocale, notification persistante ou vos propres actions.
+- **Pas de fausse alerte.** Si le service d'état de Sony ne répond pas, ce n'est ni une panne ni la fin d'une panne. Un redémarrage de Home Assistant ne répète rien.
+- **Tableau de bord inclus.** Il est dans la barre latérale dès la configuration.
+- **En cinq langues.** Français, anglais, allemand, espagnol et italien. Les corrections sont bienvenues dans une [issue](https://github.com/DarthSonic/ha-psn-status/issues).
 
 Nécessite Home Assistant 2026.11 ou plus récent.
+
+**Le réseau Xbox est en panne ?** [Xbox Status pour Home Assistant](https://github.com/DarthSonic/ha-xbox-status) affiche l'état de tous les services Xbox et signale les pannes.
+
+**Quels jeux sont nouveaux ?** [Xbox Game Pass pour Home Assistant](https://github.com/DarthSonic/ha-game-pass) et [PlayStation Plus pour Home Assistant](https://github.com/DarthSonic/ha-playstation-plus) affichent les jeux nouveaux, annoncés et retirés.
 
 ## Installation
 
@@ -30,14 +44,98 @@ configuration et redémarrez Home Assistant.
 
 ## Configuration
 
-Utilisez le deuxième bouton ci-dessus, ou ouvrez *Paramètres → Appareils et services → Ajouter une
-intégration* et choisissez *PSN Status*. Les options de l'entrée règlent la fréquence des mises à jour.
+*Paramètres → Appareils et services → Ajouter une intégration → PSN Status*, ou le deuxième bouton ci-dessus. Le pays
+est celui de Home Assistant ; il n'est demandé que si aucun n'est défini ou si Sony ne le propose pas. *Configurer* sur la page de l'intégration change ces valeurs :
+
+| Option | Par défaut | Effet |
+| --- | --- | --- |
+| Pays | celui de Home Assistant | Sony indique l'état pour chaque pays. Choisissez celui de votre compte PlayStation. |
+| Services | tous | Ils ont un capteur et comptent pour l'état général, le capteur de panne et les signalements. |
+| Tableau de bord dans la barre latérale | activé | Affiche le tableau de bord prêt à l'emploi. |
 
 ## Entités
 
 | Entité | Affiche |
 | --- | --- |
-| *Nombre* | Le nombre d'éléments, avec les éléments en attribut pour les cartes du tableau de bord |
+| *État général* | Le pire état de vos services ; `affected_services` nomme ceux qui sont touchés, `notices` les maintenances annoncées et autres avis |
+| *Panne* (capteur binaire) | Activé tant que Sony signale une panne d'un de vos services, mais pas pour une maintenance |
+| *Gestion du compte*, *PlayStation Store* et jusqu'à trois autres | L'état du service, avec `affected_features`, `incidents` et `features` |
+| *Signalements (événement)* | Émet `outage`, `maintenance`, `announced` ou `restored`, avec les services dans `names` et `services` |
+
+L'état est l'un de ceux-ci :
+
+| État | Signification |
+| --- | --- |
+| `operational` | Opérationnel |
+| `degraded` | Fonctionne avec des limites |
+| `outage` | Panne |
+| `maintenance` | Maintenance en cours |
+
+`incidents`, `features` et `notices` ne sont pas enregistrés dans la base de données du recorder.
+
+## Bon à savoir
+
+- **L'intégration montre ce que Sony signale.** Une panne apparaît quand Sony la publie sur sa page d'état. Cela peut être après que vous l'avez remarquée, et Sony n'indique pas toutes les pannes courtes. Les problèmes de votre propre connexion n'y figurent pas.
+- **Le multijoueur en ligne n'a pas d'état propre.** Sony ne l'indique pas. La connexion fait partie de la gestion du compte ; les défis, les tournois et le jeu en streaming font partie des jeux et réseaux sociaux.
+- **Vérification toutes les cinq minutes,** aussi souvent que la page d'état elle-même.
+- **Ce qui est déjà en panne n'est pas signalé.** Une panne présente lors de la configuration apparaît dans les capteurs et le tableau de bord, mais seule sa fin envoie un message.
+- **La langue des textes.** Les fonctions sont nommées dans la langue de Home Assistant si c'est l'une des cinq. Sony n'écrit ses messages que dans les langues de votre pays.
+- **L'interface n'est pas documentée.** Sony peut la changer à tout moment. Les entités sont alors indisponibles et le journal indique l'erreur, jusqu'à une mise à jour de l'intégration.
+- **Ce qui quitte votre réseau :** une requête vers `status.playstation.com` pour la partie du monde où se trouve votre pays, rien d'autre sur vous.
+
+## Notifications
+
+Importez le blueprint avec le troisième bouton ci-dessus, ou sous *Paramètres → Automatisations et scènes →
+Blueprints* avec cette adresse :
+
+```
+https://github.com/DarthSonic/ha-psn-status/blob/main/blueprints/automation/psn_status/psn_status_reports.yaml
+```
+
+Créez-en une automatisation, choisissez les services, ce qui est signalé et les destinataires, ainsi que la langue
+des messages. *Exécuter* dans l'éditeur d'automatisations envoie un message de test.
+
+Sans le blueprint, déclenchez vous-même sur l'entité événement. Son identifiant suit la langue qu'avait Home
+Assistant lors de la configuration, donc `event.psn_status_signalements` en français :
+
+```yaml
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.psn_status_reports
+    options:
+      event_type: [outage, restored]
+actions:
+  - action: notify.notify
+    data:
+      title: "PSN: {{ trigger.to_state.attributes.event_type }}"
+      message: "{{ trigger.to_state.attributes.names | join(', ') }}"
+```
+
+## Tableau de bord
+
+*PSN Status* apparaît dans la barre latérale dès que l'intégration est configurée. En haut, ce que Sony signale
+en ce moment : les fonctions touchées, depuis quand, jusqu'à quand cela peut durer, et les appareils. En dessous, vos
+services ; un clic ouvre la liste de leurs fonctions.
+
+![Sur un téléphone : tout est opérationnel, et une panne d'exemple avec les fonctions d'un service](https://raw.githubusercontent.com/DarthSonic/ha-psn-status/main/docs/images/phone.jpg)
+
+Ce tableau de bord n'est pas modifiable. Pour en avoir un à vous, désactivez *Tableau de bord dans la barre
+latérale* dans les options, puis choisissez *Paramètres → Tableaux de bord → Ajouter un tableau de bord →
+PSN Status* (sous *Tableaux de bord communautaires*). Il s'ajuste dans sa configuration brute : `title` change le
+titre et `sponsor: false` retire le pied de page :
+
+```yaml
+strategy:
+  type: custom:psn-status
+  sponsor: false
+```
+
+L'aperçu et les services (`custom:psn-status-services`) existent aussi comme cartes pour n'importe quel tableau de bord :
+
+```yaml
+type: custom:psn-status-overview
+```
 
 ## Aide
 

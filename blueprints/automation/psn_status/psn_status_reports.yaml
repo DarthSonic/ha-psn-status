@@ -1,0 +1,518 @@
+blueprint:
+  name: PSN Status – outage notification
+  description: >-
+    Sends a notification when Sony reports an outage of a service of the PlayStation Network, and
+    when the service works again, on request also for maintenance. It listens to the "Reports"
+    entity of the **PSN Status** integration.
+
+
+    Choose any mix of targets: notify entities, Companion app devices, notify actions by name
+    (for example Alexa Media, LG webOS TV, Fire TV), text-to-speech on media players, a
+    persistent notification, or your own actions. Every target is optional.
+  domain: automation
+  author: DarthSonic
+  source_url: https://github.com/DarthSonic/ha-psn-status/blob/main/blueprints/automation/psn_status/psn_status_reports.yaml
+  homeassistant:
+    min_version: "2026.11.0"
+  input:
+    source:
+      name: What to report
+      icon: mdi:lan-check
+      input:
+        event_entity:
+          name: PSN Status reports entity
+          selector:
+            entity:
+              filter:
+                - integration: psn_status
+                  domain: event
+        services:
+          name: Services
+          description: >-
+            Only these services are reported. A service that is switched off in the options of
+            the integration is never reported.
+          default:
+            - account
+            - gaming
+            - video
+            - store
+            - direct
+          selector:
+            select:
+              multiple: true
+              options:
+                - label: "Account management"
+                  value: account
+                - label: "Gaming and social"
+                  value: gaming
+                - label: "PlayStation Video"
+                  value: video
+                - label: "PlayStation Store"
+                  value: store
+                - label: "PlayStation Direct"
+                  value: direct
+        report_outage:
+          name: Outages
+          description: >-
+            A message when a service is limited or down, and one more when a limited service goes
+            down.
+          default: true
+          selector:
+            boolean: {}
+        report_restored:
+          name: Working again
+          description: A message when the service works again, with how long it took.
+          default: true
+          selector:
+            boolean: {}
+        report_maintenance:
+          name: Maintenance
+          description: >-
+            Also when Sony announces maintenance and when it begins. With "Working again" on, its
+            end is reported, too.
+          default: false
+          selector:
+            boolean: {}
+        language:
+          name: Language of the notification
+          description: >-
+            The names of the affected features are in the language of Home Assistant where Sony
+            has them, else in English.
+          default: en
+          selector:
+            select:
+              options:
+                - label: English
+                  value: en
+                - label: Deutsch
+                  value: de
+                - label: Français
+                  value: fr
+                - label: Español
+                  value: es
+                - label: Italiano
+                  value: it
+        max_features:
+          name: Most features named per service
+          default: 4
+          selector:
+            number:
+              min: 0
+              max: 20
+              mode: box
+    targets:
+      name: Where to send it
+      icon: mdi:bell-ring-outline
+      input:
+        notify_entities:
+          name: Notify entities
+          description: Newer integrations offer notify entities (notify.* in the entity list).
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: notify
+              multiple: true
+        mobile_devices:
+          name: Companion app devices
+          description: Phones and tablets with the Home Assistant app.
+          default: []
+          selector:
+            device:
+              filter:
+                - integration: mobile_app
+              multiple: true
+        notify_services:
+          name: Notify actions by name
+          description: >-
+            For targets that are an action and not an entity, for example
+            lg_webos_tv_living_room. Home Assistant cannot list actions here, so the list is
+            empty: type the name and press Enter. You find the names under Developer tools >
+            Actions, search for "notify". They get the full text.
+          default: []
+          selector:
+            select:
+              options: []
+              multiple: true
+              custom_value: true
+        speak_services:
+          name: Notify actions that read aloud
+          description: >-
+            Notify actions of speakers, for example alexa_media_kitchen_echo. Type the name and
+            press Enter, as above. They get a short text made for listening.
+          default: []
+          selector:
+            select:
+              options: []
+              multiple: true
+              custom_value: true
+        speak_data:
+          name: Extra data for the read-aloud actions
+          description: >-
+            Sent as "data" with each read-aloud action. Alexa Media needs type tts or announce;
+            empty it for services that take no extra data.
+          default:
+            type: tts
+          selector:
+            object: {}
+        tts_entity:
+          name: Text-to-speech engine
+          description: Leave empty for no speech.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: tts
+        tts_media_players:
+          name: Speakers for text-to-speech
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: media_player
+              multiple: true
+        persistent:
+          name: Persistent notification in Home Assistant
+          default: false
+          selector:
+            boolean: {}
+    advanced:
+      name: More options
+      icon: mdi:cog-outline
+      collapsed: true
+      input:
+        click_path:
+          name: Dashboard to open
+          description: >-
+            A tap on the notification of the Companion app opens this address of Home
+            Assistant.
+          default: /psn-status
+          selector:
+            text: {}
+        mobile_channel:
+          name: Android notification channel
+          default: PSN Status
+          selector:
+            text: {}
+        extra_conditions:
+          name: Only when
+          description: For example only when someone is home, or not at night.
+          default: []
+          selector:
+            condition: {}
+        extra_actions:
+          name: Your own actions
+          description: >-
+            Run after the notifications. Variables: title, message, message_short, event_type
+            (outage, maintenance, announced or restored) and items (list of dicts with service,
+            name, state, features, and for outages and maintenance since, estimated_end and
+            message, for announced maintenance start, estimated_end and message, for restored
+            services previous and minutes). An announcement for the whole network has no service.
+          default: []
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input event_entity
+    options:
+      # All kinds; the variable "items" below picks.
+      event_type: [outage, maintenance, announced, restored]
+
+variables:
+  services: !input services
+  report_outage: !input report_outage
+  report_restored: !input report_restored
+  report_maintenance: !input report_maintenance
+  language: !input language
+  max_features: !input max_features
+  notify_entities: !input notify_entities
+  mobile_devices: !input mobile_devices
+  notify_services: !input notify_services
+  speak_services: !input speak_services
+  speak_data: !input speak_data
+  tts_entity: !input tts_entity
+  tts_media_players: !input tts_media_players
+  persistent: !input persistent
+  click_path: !input click_path
+  mobile_channel: !input mobile_channel
+  # Run by hand (Run action in the automation editor): send a test message instead.
+  is_test: "{{ trigger is not defined or trigger.to_state is not defined or trigger.to_state is none }}"
+  event_type: "{{ 'test' if is_test else trigger.to_state.attributes.event_type }}"
+  # The chosen services this report is about. The end of maintenance counts as maintenance.
+  items: >-
+    {%- set ns = namespace(found=[]) -%}
+    {%- set wanted = {'outage': report_outage, 'maintenance': report_maintenance,
+                      'announced': report_maintenance, 'restored': report_restored} -%}
+    {%- if not is_test and wanted[event_type] -%}
+      {%- for s in trigger.to_state.attributes.services | default([], true) -%}
+        {%- if (s.service is none or s.service in services)
+              and (report_maintenance or s.previous | default('') != 'maintenance') -%}
+          {%- set ns.found = ns.found + [s] -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    {{ ns.found }}
+  texts: >-
+    {%- set all = {
+      'en': {
+        'outage': 'PSN: outage',
+        'maintenance': 'PSN: maintenance',
+        'announced': 'PSN: maintenance announced',
+        'restored': 'PSN: working again',
+        'test': 'PSN Status notification test',
+        'test_message': 'Reports about the PlayStation Network will arrive here.',
+        'after': 'after {time}',
+        'span': '{start} to {end}',
+        'from': 'from {start}',
+        'format': '%b %d, %H:%M',
+        'd': '{n} d',
+        'h': '{n} h',
+        'm': '{n} min',
+        'more': 'and {n} more',
+        'state_degraded': 'Limited',
+        'state_outage': 'Outage',
+        'state_maintenance': 'Maintenance',
+        'service_account': 'Account management',
+        'service_gaming': 'Gaming and social',
+        'service_video': 'PlayStation Video',
+        'service_store': 'PlayStation Store',
+        'service_direct': 'PlayStation Direct'
+      },
+      'de': {
+        'outage': 'PSN: Störung',
+        'maintenance': 'PSN: Wartung',
+        'announced': 'PSN: Wartung angekündigt',
+        'restored': 'PSN: wieder in Betrieb',
+        'test': 'Test der PSN-Status-Benachrichtigung',
+        'test_message': 'Hier kommen die Meldungen zum PlayStation Network an.',
+        'after': 'nach {time}',
+        'span': '{start} bis {end}',
+        'from': 'ab {start}',
+        'format': '%d.%m. %H:%M',
+        'd': '{n} Tg.',
+        'h': '{n} Std.',
+        'm': '{n} Min.',
+        'more': 'und {n} weitere',
+        'state_degraded': 'Eingeschränkt',
+        'state_outage': 'Ausfall',
+        'state_maintenance': 'Wartung',
+        'service_account': 'Kontoverwaltung',
+        'service_gaming': 'Spiele und soziale Netzwerke',
+        'service_video': 'PlayStation Video',
+        'service_store': 'PlayStation Store',
+        'service_direct': 'PlayStation Direct'
+      },
+      'fr': {
+        'outage': 'PSN : panne',
+        'maintenance': 'PSN : maintenance',
+        'announced': 'PSN : maintenance annoncée',
+        'restored': 'PSN : de nouveau opérationnel',
+        'test': 'Test de la notification PSN Status',
+        'test_message': 'Les signalements sur le PlayStation Network arriveront ici.',
+        'after': 'après {time}',
+        'span': 'du {start} au {end}',
+        'from': 'à partir du {start}',
+        'format': '%d/%m %H:%M',
+        'd': '{n} j',
+        'h': '{n} h',
+        'm': '{n} min',
+        'more': 'et {n} autres',
+        'state_degraded': 'Limité',
+        'state_outage': 'Panne',
+        'state_maintenance': 'Maintenance',
+        'service_account': 'Gestion du compte',
+        'service_gaming': 'Jeux et réseaux sociaux',
+        'service_video': 'PlayStation Video',
+        'service_store': 'PlayStation Store',
+        'service_direct': 'PlayStation Direct'
+      },
+      'es': {
+        'outage': 'PSN: interrupción',
+        'maintenance': 'PSN: mantenimiento',
+        'announced': 'PSN: mantenimiento anunciado',
+        'restored': 'PSN: de nuevo operativo',
+        'test': 'Prueba de la notificación de PSN Status',
+        'test_message': 'Aquí llegarán los avisos sobre la PlayStation Network.',
+        'after': 'tras {time}',
+        'span': 'del {start} al {end}',
+        'from': 'a partir del {start}',
+        'format': '%d/%m %H:%M',
+        'd': '{n} d',
+        'h': '{n} h',
+        'm': '{n} min',
+        'more': 'y {n} más',
+        'state_degraded': 'Limitado',
+        'state_outage': 'Interrupción',
+        'state_maintenance': 'Mantenimiento',
+        'service_account': 'Gestión de cuentas',
+        'service_gaming': 'Juegos y redes sociales',
+        'service_video': 'PlayStation Video',
+        'service_store': 'PlayStation Store',
+        'service_direct': 'PlayStation Direct'
+      },
+      'it': {
+        'outage': 'PSN: interruzione',
+        'maintenance': 'PSN: manutenzione',
+        'announced': 'PSN: manutenzione annunciata',
+        'restored': 'PSN: di nuovo operativo',
+        'test': 'Prova della notifica di PSN Status',
+        'test_message': 'Qui arriveranno le segnalazioni sulla PlayStation Network.',
+        'after': 'dopo {time}',
+        'span': 'dal {start} al {end}',
+        'from': 'dal {start}',
+        'format': '%d/%m %H:%M',
+        'd': '{n} g',
+        'h': '{n} h',
+        'm': '{n} min',
+        'more': 'e altre {n}',
+        'state_degraded': 'Limitato',
+        'state_outage': 'Interruzione',
+        'state_maintenance': 'Manutenzione',
+        'service_account': 'Gestione account',
+        'service_gaming': 'Giochi e social',
+        'service_video': 'PlayStation Video',
+        'service_store': 'PlayStation Store',
+        'service_direct': 'PlayStation Direct'
+      }
+    } -%}
+    {{ all[language] if language in all else all['en'] }}
+  title: "{{ texts[event_type] }}"
+  # One line per service: its name, how bad it is and what is affected, when announced
+  # maintenance takes place, or how long it took.
+  lines: >-
+    {%- set ns = namespace(lines=[]) -%}
+    {%- for s in items -%}
+      {%- set line = texts['service_' ~ s.service] | default(s.name, true) -%}
+      {%- if event_type == 'restored' -%}
+        {%- if s.minutes is defined -%}
+          {%- set total = s.minutes | int(0) -%}
+          {%- set days, hours, minutes = total // 1440, total % 1440 // 60, total % 60 -%}
+          {%- set parts = [texts.d | replace('{n}', days | string)] if days else [] -%}
+          {%- set parts = parts + ([texts.h | replace('{n}', hours | string)] if hours else []) -%}
+          {%- set parts = parts + ([texts.m | replace('{n}', minutes | string)]
+              if minutes and not days or total == 0 else []) -%}
+          {%- set line = line ~ ' (' ~ texts.after | replace('{time}', parts | join(' ')) ~ ')' -%}
+        {%- endif -%}
+      {%- elif event_type == 'announced' -%}
+        {%- set start, end = as_timestamp(s.start, none), as_timestamp(s.estimated_end, none) -%}
+        {%- if start is not none -%}
+          {%- set line = line ~ ' (' ~ (texts.span if end is not none else texts.from)
+              | replace('{start}', start | timestamp_custom(texts.format))
+              | replace('{end}', end | timestamp_custom(texts.format, true, '')) ~ ')' -%}
+        {%- endif -%}
+      {%- else -%}
+        {%- set line = line ~ ': ' ~ texts['state_' ~ s.state] -%}
+        {%- set named = s.features[:max_features | int] -%}
+        {%- set rest = s.features | count - named | count -%}
+        {%- if named -%}
+          {%- set line = line ~ ' (' ~ named | join(', ')
+              ~ (' ' ~ texts.more | replace('{n}', rest | string) if rest > 0 else '') ~ ')' -%}
+        {%- endif -%}
+      {%- endif -%}
+      {%- set ns.lines = ns.lines + [line] -%}
+    {%- endfor -%}
+    {{ ns.lines }}
+  message: "{{ texts.test_message if is_test else lines | join('\n') }}"
+  message_short: >-
+    {%- set ns = namespace(names=[]) -%}
+    {%- for s in items -%}
+      {%- set ns.names = ns.names + [texts['service_' ~ s.service] | default(s.name, true)] -%}
+    {%- endfor -%}
+    {%- if is_test -%}
+    {{ texts.test }}. {{ texts.test_message }}
+    {%- else -%}
+    {{ title }}. {{ ns.names | join(', ') }}.
+    {%- endif %}
+
+conditions:
+  - condition: template
+    value_template: "{{ is_test or items | count > 0 }}"
+  - condition: and
+    conditions: !input extra_conditions
+
+actions:
+  - alias: Notify entities
+    if:
+      - condition: template
+        value_template: "{{ notify_entities | count > 0 }}"
+    then:
+      - action: notify.send_message
+        target:
+          entity_id: "{{ notify_entities }}"
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+        continue_on_error: true
+
+  - alias: Companion app devices
+    repeat:
+      for_each: "{{ mobile_devices }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+            data:
+              url: "{{ click_path }}"
+              clickAction: "{{ click_path }}"
+              channel: "{{ mobile_channel }}"
+              importance: high
+              group: psn_status
+          continue_on_error: true
+
+  - alias: Notify actions by name
+    repeat:
+      for_each: "{{ notify_services }}"
+      sequence:
+        - action: "notify.{{ repeat.item | replace('notify.', '') }}"
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+          continue_on_error: true
+
+  - alias: Notify actions that read aloud
+    repeat:
+      for_each: "{{ speak_services }}"
+      sequence:
+        - action: "notify.{{ repeat.item | replace('notify.', '') }}"
+          data:
+            message: "{{ message_short }}"
+            data: "{{ speak_data }}"
+          continue_on_error: true
+
+  - alias: Text-to-speech
+    if:
+      - condition: template
+        value_template: "{{ tts_entity not in ['', none] and tts_media_players | count > 0 }}"
+    then:
+      - action: tts.speak
+        target:
+          entity_id: "{{ tts_entity }}"
+        data:
+          media_player_entity_id: "{{ tts_media_players }}"
+          message: "{{ message_short }}"
+        continue_on_error: true
+
+  - alias: Persistent notification
+    if:
+      - condition: template
+        value_template: "{{ persistent }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          title: "{{ title }}"
+          # Shown as Markdown: text from Sony stays text.
+          message: >-
+            {%- for line in ([message] if is_test else lines) %}
+            - {{ line | replace("&", "&amp;") | replace("<", "&lt;") | replace(">", "&gt;") | replace("[", "&#91;") | replace("]", "&#93;") }}
+            {%- endfor %}
+          notification_id: "psn_status_{{ event_type }}"
+
+  - alias: Your own actions
+    choose: []
+    default: !input extra_actions

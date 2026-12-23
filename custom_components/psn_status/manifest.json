@@ -1,7 +1,17 @@
 {
   "domain": "psn_status",
   "name": "PSN Status",
-  "codeowners": ["@DarthSonic"],
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "lovelace"
+  ],
+  "categories": [
+    "media_entertainment.gaming"
+  ],
+  "codeowners": [
+    "@DarthSonic"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/DarthSonic/ha-psn-status",
   "integration_type": "service",

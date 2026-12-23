@@ -3,36 +3,66 @@
 from __future__ import annotations
 
 import json
-from unittest.mock import AsyncMock
+from typing import Any
+from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.psn_status.api import PsnStatusError
+from custom_components.psn_status.api import STATUS_URL
 from custom_components.psn_status.diagnostics import async_get_config_entry_diagnostics
 
-from .common import STATUS, setup
+from .common import FakePsn, setup
 
 
-async def test_diagnostics(hass: HomeAssistant, status: AsyncMock, entry: MockConfigEntry) -> None:
-    """The last answer of the service."""
+async def test_diagnostics(hass: HomeAssistant, psn: FakePsn, entry: MockConfigEntry) -> None:
+    """The services, in full only where something is not in operation."""
+    psn.set("store", "Outage")
     await setup(hass, entry)
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["setup"] == {"state": "loaded", "reason": None}
-    assert diagnostics["data"] == STATUS
     assert diagnostics["last_update_success"] is True
+    assert diagnostics["options"]["country"] == "**REDACTED**"
+    assert diagnostics["services"]["account"]["incidents"] == []
+    store = diagnostics["services"]["store"]
+    assert store["state"] == "outage"
+    assert store["incidents"][0]["since"] == "2026-12-22T10:30:00+00:00"
+    json.dumps(diagnostics)
 
 
 async def test_diagnostics_without_setup(
-    hass: HomeAssistant, status: AsyncMock, entry: MockConfigEntry
+    hass: HomeAssistant, psn: FakePsn, entry: MockConfigEntry
 ) -> None:
     """A failed setup still gives the file, with the reason: runtime_data is missing then."""
-    status.side_effect = PsnStatusError("unreachable")
+    psn.down = True
     await setup(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_RETRY
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["setup"]["state"] == "setup_retry"
     assert "unreachable" in diagnostics["setup"]["reason"]
-    assert "data" not in diagnostics
+    assert "services" not in diagnostics
     json.dumps(diagnostics)
+
+
+@pytest.mark.parametrize("answer", [{"status": 404}, {"status": 503}, {"exc": "timeout"}])
+async def test_reason_without_country(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    entry: MockConfigEntry,
+    answer: dict[str, Any],
+) -> None:
+    """The reason of a failed setup does not tell the region of the user."""
+    url = f"{STATUS_URL}/SCEE.json"
+    if "exc" in answer:
+        # As aiohttp words it.
+        answer = {"exc": TimeoutError(f"Connection timeout to host {url}")}
+    aioclient_mock.get(url, **answer)
+    with patch("custom_components.psn_status.api.asyncio.sleep", AsyncMock()):
+        await setup(hass, entry)
+    assert aioclient_mock.call_count
+    reason = (await async_get_config_entry_diagnostics(hass, entry))["setup"]["reason"]
+    assert reason
+    assert "SCEE" not in reason

@@ -24,5 +24,6 @@ class PsnStatusEntity(CoordinatorEntity[PsnStatusCoordinator]):
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.config_entry.title,
             entry_type=DeviceEntryType.SERVICE,
-            manufacturer="PlayStation Network status",
+            manufacturer="Sony Interactive Entertainment",
+            configuration_url="https://status.playstation.com",
         )

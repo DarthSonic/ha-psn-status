@@ -2,11 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "description": "Sets up PSN Status. The integration reads PlayStation Network status."
+        "description": "Shows the status of the PlayStation Network, as Sony reports it on its status page. No account and no key are needed."
+      },
+      "country": {
+        "description": "Shows the status of the PlayStation Network, as Sony reports it on its status page. Home Assistant has no country set, or Sony has no status for it: choose the country of your PlayStation account.",
+        "data": {
+          "country": "Country"
+        }
       }
     },
     "error": {
-      "cannot_connect": "PlayStation Network status cannot be reached. Try again later."
+      "cannot_connect": "Sony's status service cannot be reached. Try again later."
     },
     "abort": {
       "single_instance_allowed": "PSN Status is already set up."
@@ -16,21 +22,175 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Update interval"
+          "country": "Country",
+          "services": "Services",
+          "dashboard": "Dashboard in the sidebar"
         },
         "data_description": {
-          "scan_interval": "Minutes between two updates."
+          "country": "Sony reports the status for each country. Choose the one of your PlayStation account.",
+          "services": "These services get a sensor and count for the overall status, the outage sensor and the reports. PlayStation Video and PlayStation Direct do not exist in every country.",
+          "dashboard": "Shows the ready-made dashboard “PSN Status”."
         }
+      }
+    },
+    "error": {
+      "no_service": "Choose at least one service."
+    }
+  },
+  "selector": {
+    "service": {
+      "options": {
+        "account": "Account management",
+        "gaming": "Gaming and social",
+        "video": "PlayStation Video",
+        "store": "PlayStation Store",
+        "direct": "PlayStation Direct"
       }
     }
   },
   "entity": {
-    "sensor": {
-      "count": {
-        "name": "Count",
+    "binary_sensor": {
+      "problem": {
+        "name": "Outage"
+      }
+    },
+    "event": {
+      "reports": {
+        "name": "Reports",
         "state_attributes": {
-          "items": {
-            "name": "Items"
+          "event_type": {
+            "name": "Kind",
+            "state": {
+              "outage": "Outage",
+              "maintenance": "Maintenance",
+              "announced": "Announced maintenance",
+              "restored": "Working again"
+            }
+          },
+          "names": {
+            "name": "Services"
+          },
+          "services": {
+            "name": "Details"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "overall": {
+        "name": "Overall status",
+        "state": {
+          "operational": "Up and running",
+          "degraded": "Limited",
+          "outage": "Outage",
+          "maintenance": "Maintenance"
+        },
+        "state_attributes": {
+          "affected_services": {
+            "name": "Affected services"
+          },
+          "notices": {
+            "name": "Notices"
+          }
+        }
+      },
+      "account": {
+        "name": "Account management",
+        "state": {
+          "operational": "Up and running",
+          "degraded": "Limited",
+          "outage": "Outage",
+          "maintenance": "Maintenance"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Affected features"
+          },
+          "incidents": {
+            "name": "Reported incidents"
+          },
+          "features": {
+            "name": "Features"
+          }
+        }
+      },
+      "gaming": {
+        "name": "Gaming and social",
+        "state": {
+          "operational": "Up and running",
+          "degraded": "Limited",
+          "outage": "Outage",
+          "maintenance": "Maintenance"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Affected features"
+          },
+          "incidents": {
+            "name": "Reported incidents"
+          },
+          "features": {
+            "name": "Features"
+          }
+        }
+      },
+      "video": {
+        "name": "PlayStation Video",
+        "state": {
+          "operational": "Up and running",
+          "degraded": "Limited",
+          "outage": "Outage",
+          "maintenance": "Maintenance"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Affected features"
+          },
+          "incidents": {
+            "name": "Reported incidents"
+          },
+          "features": {
+            "name": "Features"
+          }
+        }
+      },
+      "store": {
+        "name": "PlayStation Store",
+        "state": {
+          "operational": "Up and running",
+          "degraded": "Limited",
+          "outage": "Outage",
+          "maintenance": "Maintenance"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Affected features"
+          },
+          "incidents": {
+            "name": "Reported incidents"
+          },
+          "features": {
+            "name": "Features"
+          }
+        }
+      },
+      "direct": {
+        "name": "PlayStation Direct",
+        "state": {
+          "operational": "Up and running",
+          "degraded": "Limited",
+          "outage": "Outage",
+          "maintenance": "Maintenance"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Affected features"
+          },
+          "incidents": {
+            "name": "Reported incidents"
+          },
+          "features": {
+            "name": "Features"
           }
         }
       }
@@ -38,7 +198,7 @@
   },
   "exceptions": {
     "cannot_connect": {
-      "message": "PlayStation Network status could not be read: {error}"
+      "message": "The status of the PlayStation Network could not be read: {error}"
     }
   }
 }

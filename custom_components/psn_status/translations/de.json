@@ -2,11 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "description": "Richtet PSN Status ein. Die Integration liest PlayStation Network status."
+        "description": "Zeigt den Status des PlayStation Network, wie Sony ihn auf seiner Statusseite meldet. Dafür brauchst du kein Konto und keinen Schlüssel."
+      },
+      "country": {
+        "description": "Zeigt den Status des PlayStation Network, wie Sony ihn auf seiner Statusseite meldet. In Home Assistant ist kein Land eingestellt, oder Sony führt es nicht: Wähle das Land deines PlayStation-Kontos.",
+        "data": {
+          "country": "Land"
+        }
       }
     },
     "error": {
-      "cannot_connect": "PlayStation Network status ist nicht erreichbar. Versuche es später noch einmal."
+      "cannot_connect": "Der Statusdienst von Sony ist nicht erreichbar. Versuche es später noch einmal."
     },
     "abort": {
       "single_instance_allowed": "PSN Status ist schon eingerichtet."
@@ -16,21 +22,175 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Aktualisierungsintervall"
+          "country": "Land",
+          "services": "Dienste",
+          "dashboard": "Dashboard in der Seitenleiste"
         },
         "data_description": {
-          "scan_interval": "Minuten zwischen zwei Aktualisierungen."
+          "country": "Sony meldet den Status je Land. Wähle das deines PlayStation-Kontos.",
+          "services": "Diese Dienste bekommen einen Sensor und zählen für den Gesamtstatus, den Störungssensor und die Meldungen. PlayStation Video und PlayStation Direct gibt es nicht in jedem Land.",
+          "dashboard": "Zeigt das fertige Dashboard „PSN Status“."
         }
+      }
+    },
+    "error": {
+      "no_service": "Wähle mindestens einen Dienst."
+    }
+  },
+  "selector": {
+    "service": {
+      "options": {
+        "account": "Kontoverwaltung",
+        "gaming": "Spiele und soziale Netzwerke",
+        "video": "PlayStation Video",
+        "store": "PlayStation Store",
+        "direct": "PlayStation Direct"
       }
     }
   },
   "entity": {
-    "sensor": {
-      "count": {
-        "name": "Anzahl",
+    "binary_sensor": {
+      "problem": {
+        "name": "Störung"
+      }
+    },
+    "event": {
+      "reports": {
+        "name": "Meldungen",
         "state_attributes": {
-          "items": {
-            "name": "Einträge"
+          "event_type": {
+            "name": "Art",
+            "state": {
+              "outage": "Störung",
+              "maintenance": "Wartung",
+              "announced": "Angekündigte Wartung",
+              "restored": "Wieder in Betrieb"
+            }
+          },
+          "names": {
+            "name": "Dienste"
+          },
+          "services": {
+            "name": "Einzelheiten"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "overall": {
+        "name": "Gesamtstatus",
+        "state": {
+          "operational": "In Betrieb",
+          "degraded": "Eingeschränkt",
+          "outage": "Ausfall",
+          "maintenance": "Wartung"
+        },
+        "state_attributes": {
+          "affected_services": {
+            "name": "Betroffene Dienste"
+          },
+          "notices": {
+            "name": "Hinweise"
+          }
+        }
+      },
+      "account": {
+        "name": "Kontoverwaltung",
+        "state": {
+          "operational": "In Betrieb",
+          "degraded": "Eingeschränkt",
+          "outage": "Ausfall",
+          "maintenance": "Wartung"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Betroffene Funktionen"
+          },
+          "incidents": {
+            "name": "Gemeldete Vorfälle"
+          },
+          "features": {
+            "name": "Funktionen"
+          }
+        }
+      },
+      "gaming": {
+        "name": "Spiele und soziale Netzwerke",
+        "state": {
+          "operational": "In Betrieb",
+          "degraded": "Eingeschränkt",
+          "outage": "Ausfall",
+          "maintenance": "Wartung"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Betroffene Funktionen"
+          },
+          "incidents": {
+            "name": "Gemeldete Vorfälle"
+          },
+          "features": {
+            "name": "Funktionen"
+          }
+        }
+      },
+      "video": {
+        "name": "PlayStation Video",
+        "state": {
+          "operational": "In Betrieb",
+          "degraded": "Eingeschränkt",
+          "outage": "Ausfall",
+          "maintenance": "Wartung"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Betroffene Funktionen"
+          },
+          "incidents": {
+            "name": "Gemeldete Vorfälle"
+          },
+          "features": {
+            "name": "Funktionen"
+          }
+        }
+      },
+      "store": {
+        "name": "PlayStation Store",
+        "state": {
+          "operational": "In Betrieb",
+          "degraded": "Eingeschränkt",
+          "outage": "Ausfall",
+          "maintenance": "Wartung"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Betroffene Funktionen"
+          },
+          "incidents": {
+            "name": "Gemeldete Vorfälle"
+          },
+          "features": {
+            "name": "Funktionen"
+          }
+        }
+      },
+      "direct": {
+        "name": "PlayStation Direct",
+        "state": {
+          "operational": "In Betrieb",
+          "degraded": "Eingeschränkt",
+          "outage": "Ausfall",
+          "maintenance": "Wartung"
+        },
+        "state_attributes": {
+          "affected_features": {
+            "name": "Betroffene Funktionen"
+          },
+          "incidents": {
+            "name": "Gemeldete Vorfälle"
+          },
+          "features": {
+            "name": "Funktionen"
           }
         }
       }
@@ -38,7 +198,7 @@
   },
   "exceptions": {
     "cannot_connect": {
-      "message": "PlayStation Network status konnte nicht gelesen werden: {error}"
+      "message": "Der Status des PlayStation Network konnte nicht gelesen werden: {error}"
     }
   }
 }

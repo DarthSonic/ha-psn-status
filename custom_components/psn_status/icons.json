@@ -1,0 +1,34 @@
+{
+  "entity": {
+    "event": {
+      "reports": {
+        "default": "mdi:bullhorn-outline"
+      }
+    },
+    "sensor": {
+      "overall": {
+        "default": "mdi:lan-check",
+        "state": {
+          "degraded": "mdi:lan-pending",
+          "outage": "mdi:lan-disconnect",
+          "maintenance": "mdi:wrench-outline"
+        }
+      },
+      "account": {
+        "default": "mdi:account-circle-outline"
+      },
+      "gaming": {
+        "default": "mdi:gamepad-variant-outline"
+      },
+      "video": {
+        "default": "mdi:movie-open-outline"
+      },
+      "store": {
+        "default": "mdi:cart-outline"
+      },
+      "direct": {
+        "default": "mdi:truck-delivery-outline"
+      }
+    }
+  }
+}
