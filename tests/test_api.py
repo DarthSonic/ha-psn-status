@@ -15,6 +15,7 @@ from custom_components.psn_status.api import (
     NetworkStatus,
     PsnStatusClient,
     PsnStatusError,
+    _text,
     parse_status,
 )
 from custom_components.psn_status.const import COUNTRIES, FEATURE_NAMES, REGIONS, SERVICE_KEYS
@@ -195,6 +196,11 @@ def test_service_without_status() -> None:
     fake = FakePsn()
     del fake.service("store")["status"]
     assert read(fake).services["store"].state is None
+
+
+def test_escaped_tags_go_too() -> None:
+    """Escaped markup does not turn into real markup in the attributes."""
+    assert _text("A &lt;img src=x onerror=alert(1)&gt; B &amp; C") == "A B & C"
 
 
 def test_long_text_is_cut_and_tags_go() -> None:

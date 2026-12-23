@@ -506,7 +506,7 @@ actions:
       - action: persistent_notification.create
         data:
           title: "{{ title }}"
-          # Shown as Markdown: text from Sony stays text.
+          # Shown as Markdown: no HTML and no named links from Sony's text.
           message: >-
             {%- for line in ([message] if is_test else lines) %}
             - {{ line | replace("&", "&amp;") | replace("<", "&lt;") | replace(">", "&gt;") | replace("[", "&#91;") | replace("]", "&#93;") }}

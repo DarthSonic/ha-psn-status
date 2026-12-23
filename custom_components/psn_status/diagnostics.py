@@ -17,7 +17,9 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """The options, how the setup went, and what the last update returned.
 
-    The integration has no account, so there is nothing secret in it. The country is left out.
+    The integration has no account, so there is nothing secret in it. The country is left out,
+    but the language of a message or the services on offer can hint at it, as the time zone does
+    that Home Assistant itself writes into the file.
     """
     diagnostics: dict[str, Any] = {
         "options": async_redact_data(dict(entry.options), {CONF_COUNTRY}),

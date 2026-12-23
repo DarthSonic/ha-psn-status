@@ -162,7 +162,7 @@ def _text(value: Any) -> str | None:
     """A text of the service without tags, or None when it is empty or something else."""
     if not isinstance(value, str):
         return None
-    if not (text := " ".join(html.unescape(_TAG.sub(" ", value)).split())):
+    if not (text := " ".join(_TAG.sub(" ", html.unescape(value)).split())):
         return None
     return text if len(text) <= _MAX_TEXT else f"{text[: _MAX_TEXT - 1]}…"
 
@@ -405,6 +405,9 @@ class PsnStatusClient:
                         response.raise_for_status()
                         data = await response.json(content_type=None)
                         return Answer(data, response.headers.get("Last-Modified"))
+            except aiohttp.ClientResponseError as err:
+                # Its text names the address, after a redirect a different one.
+                last_error = PsnStatusError(f"{url} returned {err.status}")
             except (TimeoutError, aiohttp.ClientError, ValueError) as err:
                 last_error = err
             if attempt < RETRIES - 1:

@@ -26,6 +26,9 @@ COMPONENT = ROOT / "custom_components" / "psn_status"
 STRATEGY = COMPONENT / "frontend" / STRATEGY_FILE
 RUNNER = Path(__file__).parent / "frontend" / "render_strategy.mjs"
 NODE = shutil.which("node")
+# Sony sends the mark; the state the dashboard reads has the markup in its place. So the
+# dashboard has to escape on its own, whatever the integration already takes out.
+MARK = "HOSTILE-TEXT"
 EVIL = "<img src=x onerror=alert(1)>\"' & Co"
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is needed for the dashboard")
@@ -57,9 +60,8 @@ async def render(
 ) -> dict[str, Any]:
     """Run the strategy and the builders on the current state."""
     path = tmp_path / "input.json"
-    path.write_text(
-        json.dumps({"hass": snapshot(hass, language, clock), **more}, default=str), "utf-8"
-    )
+    state = json.dumps({"hass": snapshot(hass, language, clock), **more}, default=str)
+    path.write_text(state.replace(MARK, json.dumps(EVIL)[1:-1]), "utf-8")
     result = await hass.async_add_executor_job(
         lambda: subprocess.run(
             [str(NODE), str(RUNNER), str(STRATEGY), str(path)],
@@ -201,20 +203,18 @@ async def test_text_of_sony_stays_text(
     hass: HomeAssistant, psn: FakePsn, entry: MockConfigEntry, tmp_path: Path
 ) -> None:
     """Features, devices, messages and notices cannot add tags, attributes or scripts."""
-    # Escaped once, so that the tag survives the reading and reaches the dashboard.
-    evil = EVIL.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     texts = {
-        "message": {"messages": {"de-DE": evil}},
-        "devices": [{"deviceName": evil}],
+        "message": {"messages": {"de-DE": MARK}},
+        "devices": [{"deviceName": MARK}],
     }
     psn.set("account", "Outage", count=2, **texts)
-    psn.announce("account", **{**texts, "message": {**ANNOUNCED, "messages": {"de-DE": evil}}})
+    psn.announce("account", **{**texts, "message": {**ANNOUNCED, "messages": {"de-DE": MARK}}})
     for feature in psn.service("account")["resources"]:
-        feature.update(resourceName=evil, i18n={})
+        feature.update(resourceName=MARK, i18n={})
     await setup(hass, entry)
     registry = er.async_get(hass)
     sensor = registry.async_get_entity_id("sensor", "psn_status", f"{entry.entry_id}_account")
-    registry.async_update_entity(sensor, name=EVIL)
+    registry.async_update_entity(sensor, name=MARK)
     await hass.async_block_till_done()
     result = await render(hass, tmp_path)
     pages = [result["overview"], *result["services"].values(), result["support"]]

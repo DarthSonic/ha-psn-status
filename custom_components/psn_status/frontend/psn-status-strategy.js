@@ -245,7 +245,7 @@ function readServices(hass) {
       key,
       entityId,
       name: hass.entities[entityId].name || attributes.friendly_name || key,
-      state: STATE_ICONS[stateObj.state] ? stateObj.state : "unknown",
+      state: Object.hasOwn(STATE_ICONS, stateObj.state) ? stateObj.state : "unknown",
       available: stateObj.state !== "unavailable",
       affected: attributes.affected_features || [],
       incidents: attributes.incidents || [],

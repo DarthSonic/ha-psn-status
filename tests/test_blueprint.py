@@ -185,12 +185,13 @@ async def test_persistent_notification_keeps_names_as_text(
     calls = async_mock_service(hass, "persistent_notification", "create")
     await automate(hass, entry, persistent=True)
     psn.set("store", "Outage")
-    odd = "Odd [Win](https://evil.example) &lt;img src=x&gt;"
+    odd = "Odd [Win](https://evil.example) &lt;img src=x&gt; 1 &lt; 2"
     psn.service("store")["resources"][0]["i18n"] = {"en-US": odd}
     psn.service("store")["resources"][0]["resourceName"] = odd
     await next_update(hass, freezer)
     message = calls[0].data["message"]
     assert "Odd" in message
+    assert "1 &lt; 2" in message
     assert "<" not in message
     assert "](" not in message
 
