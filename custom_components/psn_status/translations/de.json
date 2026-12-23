@@ -16,6 +16,9 @@
     },
     "abort": {
       "single_instance_allowed": "PSN Status ist schon eingerichtet."
+    },
+    "create_entry": {
+      "default": "**Lade Home Assistant im Browser einmal neu**, die App schließt und öffnest du neu. Dann funktioniert das Dashboard *PSN Status* in der Seitenleiste. Seiten, die vor der Einrichtung offen waren, kennen es noch nicht."
     }
   },
   "options": {

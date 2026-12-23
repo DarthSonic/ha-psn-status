@@ -16,6 +16,9 @@
     },
     "abort": {
       "single_instance_allowed": "PSN Status ya está configurado."
+    },
+    "create_entry": {
+      "default": "**Recarga una vez Home Assistant en el navegador**; cierra la app y vuelve a abrirla. Entonces funciona el panel *PSN Status* de la barra lateral. Las páginas abiertas antes de la configuración aún no lo conocen."
     }
   },
   "options": {
