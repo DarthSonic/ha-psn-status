@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Richtet PSN Status ein. Die Integration liest PlayStation Network status."
+      }
+    },
+    "error": {
+      "cannot_connect": "PlayStation Network status ist nicht erreichbar. Versuche es später noch einmal."
+    },
+    "abort": {
+      "single_instance_allowed": "PSN Status ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Aktualisierungsintervall"
+        },
+        "data_description": {
+          "scan_interval": "Minuten zwischen zwei Aktualisierungen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "count": {
+        "name": "Anzahl",
+        "state_attributes": {
+          "items": {
+            "name": "Einträge"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "PlayStation Network status konnte nicht gelesen werden: {error}"
+    }
+  }
+}
