@@ -19,6 +19,15 @@ const context = {
 };
 context.window = context;
 vm.createContext(context);
+// The clock stands still: times of today are shown without the day, and the tests name days.
+vm.runInContext(
+  `globalThis.Date = class extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : ["2026-12-23T12:00:00Z"]));
+    }
+  };`,
+  context,
+);
 vm.runInContext(readFileSync(strategyPath, "utf8"), context, { filename: strategyPath });
 
 const { hass } = input;
@@ -29,7 +38,6 @@ const result = {
   dashboard: await elements["ll-strategy-dashboard-psn-status"].generate(input.config || {}, hass),
   overview: R.overviewHtml(services, R.readNotices(hass), T, hass),
   services: Object.fromEntries(services.map((s) => [s.key, R.serviceHtml(s, T, false)])),
-  support: R.supportHtml(T),
   times: (input.times || []).map(([value, now]) => R.formatTime(value, hass, new Date(now))),
   texts: R.all,
   keys: R.services,

@@ -123,6 +123,8 @@ ou elle a été chargée pendant le démarrage de Home Assistant. Rechargez-la u
 
 ![Sur un téléphone : tout est opérationnel, et une panne d'exemple avec les fonctions d'un service](https://raw.githubusercontent.com/DarthSonic/ha-psn-status/main/docs/images/phone.jpg)
 
+Le pied de page contient deux petits liens pour soutenir le projet. Son *x* le masque pendant 30 jours.
+
 Ce tableau de bord n'est pas modifiable. Pour en avoir un à vous, désactivez *Tableau de bord dans la barre
 latérale* dans les options, puis choisissez *Paramètres → Tableaux de bord → Ajouter un tableau de bord →
 PSN Status* (sous *Tableaux de bord communautaires*). Il s'ajuste dans sa configuration brute : `title` change le

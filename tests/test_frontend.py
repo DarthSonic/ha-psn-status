@@ -111,9 +111,10 @@ async def test_all_good(
         "custom:psn-status-overview",
         "heading",
         "custom:psn-status-services",
-        "custom:psn-status-support",
     ]
     assert {t.removeprefix("custom:") for t in types if ":" in t} <= set(result["elements"])
+    # The links to support the project are the footer that Home Assistant keeps in sight.
+    assert view["footer"]["card"] == {"type": "custom:psn-status-support"}
     overview = Tags(result["overview"])
     assert "Alle Dienste sind in Betrieb" in overview.text
     assert overview.links == ["https://status.playstation.com"]
@@ -196,6 +197,7 @@ async def test_options_and_no_entities(
     config = {"title": "Mine", "sponsor": False}
     dashboard = (await render(hass, tmp_path, config=config))["dashboard"]
     assert dashboard["title"] == "Mine"
+    assert "footer" not in dashboard["views"][0]
     assert "support" not in json.dumps(dashboard)
 
 
@@ -217,7 +219,7 @@ async def test_text_of_sony_stays_text(
     registry.async_update_entity(sensor, name=MARK)
     await hass.async_block_till_done()
     result = await render(hass, tmp_path)
-    pages = [result["overview"], *result["services"].values(), result["support"]]
+    pages = [result["overview"], *result["services"].values()]
     assert Tags(pages[0]).text.count(EVIL) >= 4
     known_tags = {
         *("a", "button", "details", "div", "h2", "h3", "ha-icon", "header", "li", "p", "path"),

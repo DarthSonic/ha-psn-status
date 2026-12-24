@@ -133,6 +133,8 @@ FEATURE_NAMES: Final[dict[str, dict[str, str]]] = {
 
 STRATEGY_URL: Final = "/psn_status_frontend"
 STRATEGY_FILE: Final = "psn-status-strategy.js"
+# The footer of the dashboard, a file of the template.
+SUPPORT_FILE: Final = "support-footer.js"
 STRATEGY_TYPE: Final = "custom:psn-status"
 # The dashboard in the sidebar, at the address the dialog for a new one suggests, too.
 DASHBOARD_PATH: Final = "psn-status"
